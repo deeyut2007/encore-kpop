@@ -3,6 +3,8 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
+import {cubeReader} from './cube.mjs'
+
 const read = name => readFileSync(name,'utf8')
 mkdirSync('.cache',{recursive:true})
 const sql = new DatabaseSync('.cache/encore.sqlite')
@@ -17,7 +19,18 @@ const {update,payload}=await import('data:text/javascript;base64,'+Buffer.from(s
 const snapshot=process.argv.includes('--snapshot')
 let data=seed
 if (!snapshot){
+  const builtin=globalThis.fetch
+  let cube
+  globalThis.fetch=async (url,options)=>{
+    try{return await builtin(url,options)}
+    catch(e){
+      if(new URL(url).origin!=='https://www.cubeent.co.kr'||e.cause?.code!=='UNABLE_TO_VERIFY_LEAF_SIGNATURE')throw e
+      cube??=cubeReader()
+      return (await cube)(url,{...options,signal:AbortSignal.timeout(9500)})
+    }
+  }
   const rows=await update(db,'2h')
+  globalThis.fetch=builtin
   const ok=rows.filter(r=>!r.error&&r.entries>0)
   console.log('Columns read:',ok.length,'/',rows.length)
   console.log('Missing columns:',rows.filter(r=>!ok.includes(r)).map(r=>r.source))
