@@ -1,0 +1,54 @@
+name: Encore public calendar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 */2 * * *'
+  push:
+    branches: [main]
+    paths: ['web/**', 'hosting/**', '.github/workflows/pages.yml']
+permissions: {}
+concurrency:
+  group: encore-pages
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'deeyut2007/encore-kpop' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node tests/cloud.cjs && node tests/scheduled-sync.mjs
+      - uses: actions/cache/restore@v5
+        with:
+          path: .cache/encore.sqlite
+          key: encore-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: encore-v1-
+      - run: node hosting/pages.mjs
+      - uses: actions/cache/save@v5
+        with:
+          path: .cache/encore.sqlite
+          key: encore-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  publish:
+    needs: sync
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish calendar
+        id: publish
+        uses: actions/deploy-pages@v4
