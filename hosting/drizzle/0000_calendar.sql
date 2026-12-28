@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS calendar_cache (id TEXT PRIMARY KEY, checked TEXT NOT NULL, content TEXT NOT NULL);

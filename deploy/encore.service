@@ -1,0 +1,18 @@
+[Unit]
+Description=Encore official schedule
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=encore
+WorkingDirectory=/var/lib/encore
+ExecStart=/opt/encore/encore-linux-x64 -data /var/lib/encore -listen 127.0.0.1:17623
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+UMask=0077
+[Install]
+WantedBy=multi-user.target
